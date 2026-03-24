@@ -1,0 +1,38 @@
+@echo off
+setlocal
+
+set SOLUTION=.\demos\Solution_from_git.cpp
+set EXE=.\demos\Solution.exe
+
+echo ========================================
+echo Compiling once...
+echo ========================================
+
+g++ -std=c++11 %SOLUTION% -o %EXE% -O2 -lpthread
+if errorlevel 1 (
+    echo [ERROR] Compilation failed
+    pause
+    exit /b 1
+)
+
+echo Compilation success.
+echo.
+
+for /l %%i in (1,1,7) do (
+    echo ========================================
+    echo Running practice %%i ...
+    echo ========================================
+
+    Runner.exe .\data\practice_%%i.in .\data\practice_%%i.out CPP .\demos Solution
+
+    if errorlevel 1 (
+        echo [ERROR] Test %%i failed, stopping.
+        pause
+        exit /b 1
+    )
+
+    echo Test %%i completed.
+    echo.
+)
+
+echo All tests passed.
