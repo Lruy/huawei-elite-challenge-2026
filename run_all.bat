@@ -1,7 +1,7 @@
 @echo off
 setlocal
 
-set SOLUTION=.\demos\Solution_from_git.cpp
+set SOLUTION=.\demos\Solution_SAT_Iter.cpp
 set EXE=.\demos\Solution.exe
 
 echo ========================================
@@ -23,7 +23,7 @@ for /l %%i in (1,1,7) do (
     echo Running practice %%i ...
     echo ========================================
 
-    Runner.exe .\data\practice_%%i.in .\data\practice_%%i.out CPP .\demos Solution
+    Runner.exe .\data\practice_%%i.in .\data\practice_offical_%%i.out CPP .\demos Solution
 
     if errorlevel 1 (
         echo [ERROR] Test %%i failed, stopping.

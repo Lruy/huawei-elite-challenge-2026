@@ -55,7 +55,7 @@ int n1, n2, m;
 Polygon polygon1, polygon2;
 std::vector<Vector2D> testCases;
 
-// 检查点是否在线段上
+// 检查点是否在线段上（含端点）
 bool PointOnSegment(const Vector2D& p, const Vector2D& a, const Vector2D& b) {
     double cross = (p - a).Cross(b - a);
     if (std::abs(cross) > EPS) return false;
@@ -69,14 +69,14 @@ bool PointOnSegment(const Vector2D& p, const Vector2D& a, const Vector2D& b) {
            p.y >= minY - EPS && p.y <= maxY + EPS;
 }
 
-// 检查点是否在多边形内（包括边界）
+// 检查点是否在多边形内部（边界上的点不算内部）
 bool PointInPolygon(const Vector2D& point, const Polygon& poly) {
     int n = poly.vertices.size();
     
-    // 首先检查是否在边界上
+    // 首先检查是否在边界上，如果在边界上则返回false（不算内部）
     for (int i = 0; i < n; ++i) {
         if (PointOnSegment(point, poly.vertices[i], poly.vertices[(i + 1) % n])) {
-            return true;
+            return false;
         }
     }
     
@@ -92,6 +92,7 @@ bool PointInPolygon(const Vector2D& point, const Polygon& poly) {
             p2 = tmp;
         }
         
+        // 只处理射线穿过内部的情况，注意端点处理
         if (p1.y - EPS <= point.y && point.y < p2.y - EPS) {
             double x = p1.x + (point.y - p1.y) / (p2.y - p1.y) * (p2.x - p1.x);
             if (x > point.x + EPS) {
@@ -103,7 +104,7 @@ bool PointInPolygon(const Vector2D& point, const Polygon& poly) {
     return count % 2 == 1;
 }
 
-// 检查两条线段是否相交（包括端点接触）
+// 检查两条线段是否严格相交（端点接触不算相交）
 bool SegmentsIntersect(const Vector2D& p1, const Vector2D& p2,
                        const Vector2D& p3, const Vector2D& p4) {
     auto ccw = [](const Vector2D& A, const Vector2D& B, const Vector2D& C) {
@@ -111,28 +112,28 @@ bool SegmentsIntersect(const Vector2D& p1, const Vector2D& p2,
         return cross > EPS;
     };
     
-    // 检查端点是否在另一条线段上
+    // 如果任何端点位于另一条线段上（含端点），则不算严格相交
     if (PointOnSegment(p1, p3, p4) || PointOnSegment(p2, p3, p4) ||
         PointOnSegment(p3, p1, p2) || PointOnSegment(p4, p1, p2)) {
-        return true;
+        return false;
     }
     
     return ccw(p1, p3, p4) != ccw(p2, p3, p4) && ccw(p1, p2, p3) != ccw(p1, p2, p4);
 }
 
-// 检查两个多边形是否重叠
+// 检查两个多边形是否重叠（边界接触不算重叠）
 bool PolygonsOverlap(const Polygon& A, const Polygon& B) {
-    // 检查A的顶点是否在B内（包括边界）
+    // 检查A的顶点是否在B内部（不含边界）
     for (const auto& v : A.vertices) {
         if (PointInPolygon(v, B)) return true;
     }
     
-    // 检查B的顶点是否在A内（包括边界）
+    // 检查B的顶点是否在A内部（不含边界）
     for (const auto& v : B.vertices) {
         if (PointInPolygon(v, A)) return true;
     }
     
-    // 检查边是否相交
+    // 检查边是否严格相交
     for (size_t i = 0; i < A.vertices.size(); ++i) {
         for (size_t j = 0; j < B.vertices.size(); ++j) {
             if (SegmentsIntersect(
@@ -262,7 +263,7 @@ Vector2D ComputeMTV_Iterative(const Polygon& A, const Polygon& B) {
     for (const auto& dir : candidates) {
         // 二分查找找到最小的逃逸距离
         double low = 0.0;
-        double high = 10.0;
+        double high = 1.0;
         
         // 先检查是否能逃逸
         Polygon testB = B;
@@ -272,7 +273,7 @@ Vector2D ComputeMTV_Iterative(const Polygon& A, const Polygon& B) {
         }
         
         // 二分查找最小距离
-        for (int iter = 0; iter < 50; ++iter) {
+        for (int iter = 0; iter < 15; ++iter) {
             double mid = (low + high) / 2;
             Polygon testB = B;
             testB.MoveByVec(dir * mid);

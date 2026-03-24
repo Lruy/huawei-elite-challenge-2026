@@ -26,9 +26,8 @@ def read_polygons(filename):
         polygons.append(points)
     return polygons
 
-def plot_polygons(polygons, title="Polygons"):
-    """在当前的matplotlib图形上绘制多边形，返回figure对象"""
-    fig = plt.figure()
+def plot_polygons(polygons, ax, title="Polygons"):
+    """在当前的matplotlib子图上绘制多边形，返回ax对象"""
     colors = plt.cm.tab10.colors
     
     for i, poly in enumerate(polygons):
@@ -38,27 +37,27 @@ def plot_polygons(polygons, title="Polygons"):
         ys.append(poly[0][1])
         
         color = colors[i % len(colors)]
-        plt.plot(xs, ys, marker='o', color=color, linewidth=2, markersize=4,
-                 label=f'Polygon {i+1}')
-        plt.fill(xs, ys, color=color, alpha=0.2)
+        ax.plot(xs, ys, marker='o', color=color, linewidth=2, markersize=4,
+                label=f'Polygon {i+1}')
+        ax.fill(xs, ys, color=color, alpha=0.2)
     
-    plt.title(title)
-    plt.xlabel("X")
-    plt.ylabel("Y")
-    plt.legend()
-    plt.axis('equal')
-    plt.grid(True)
-    return fig
+    ax.set_title(title)
+    ax.set_xlabel("X")
+    ax.set_ylabel("Y")
+    ax.legend()
+    ax.axis('equal')
+    ax.grid(True)
+    return ax
 
-def process_file(filename):
-    """处理单个文件，返回figure对象；出错时返回None"""
+def process_file(filename, ax):
+    """处理单个文件，返回ax对象；出错时返回None"""
     try:
         polygons = read_polygons(filename)
         print(f"文件 {filename}: 读取到 {len(polygons)} 个多边形")
         for i, poly in enumerate(polygons):
             print(f"  多边形 {i+1}: {len(poly)} 个点")
-        fig = plot_polygons(polygons, title=filename)
-        return fig
+        ax = plot_polygons(polygons, ax=ax, title=filename)
+        return ax
     except Exception as e:
         print(f"处理文件 {filename} 时出错: {e}")
         return None
@@ -70,13 +69,18 @@ if __name__ == "__main__":
     else:
         filenames = [f"practice_{i}.in" for i in range(1, 8)]   # 默认1~7
     
-    figs = []
-    for fname in filenames:
-        fig = process_file(fname)
-        if fig:
-            figs.append(fig)
+    num_files = len(filenames)
+    fig, axs = plt.subplots(nrows=2, ncols=4, figsize=(16, 8))  # 2行4列的子图布局
     
-    if figs:
+    # 扁平化axs数组以便于索引
+    axs = axs.flatten()
+    
+    for i, fname in enumerate(filenames):
+        ax = axs[i]
+        ax = process_file(fname, ax=ax)
+    
+    plt.tight_layout()  # 调整子图参数，使其填充整个窗口
+    if fig:
         plt.show()   # 显示所有图形窗口
     else:
         print("没有成功绘制任何文件。")
