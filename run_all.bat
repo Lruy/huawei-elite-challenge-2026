@@ -1,7 +1,7 @@
 @echo off
 setlocal
 
-set SOLUTION=.\demos\Solution_NFP_Minkowski_faster.cpp
+set SOLUTION=.\demos\Solution_crazy.cpp
 set EXE=.\demos\Solution.exe
 set TIMEOUT_MS=500
 

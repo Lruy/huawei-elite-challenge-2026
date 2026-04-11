@@ -6,9 +6,12 @@
 #include <string>
 #include <vector>
 
+#define M_PI		3.14159265358979323846
+
 using namespace std;
 const double EPS = 1e-9;
 const double INF = 1e100;
+
 
 struct Vector2D {
     double x, y;
@@ -66,6 +69,12 @@ int n1, n2, m;
 Polygon polygon1, polygon2;
 vector<Vector2D> testCases;
 Polygon D;
+Vector2D polyCenter;           // 多边形 D 的中心
+vector<double> vertexAnglesExt;  // 扩展极角数组，长度 N+1
+int polyN;
+double boundingRadiusSq;
+const int LINEAR_THRESHOLD = 16;
+
 
 // ============================================================
 // 优化数据结构：预存所有边的标准方程参数以实现极致的 O(N) 查询
@@ -115,27 +124,51 @@ Polygon ComputeMinkowskiDifference(const Polygon& A, const Polygon& B) {
 // ------------------------------------------------------------
 // 预处理：不仅计算 Minkowski 差，更预先计算出所有边的内向法向量
 // ------------------------------------------------------------
+// ------------------------------------------------------------
+// 预处理：增加极角数组的构建
+// ------------------------------------------------------------
 void PreProcess() {
     D = ComputeMinkowskiDifference(polygon1, polygon2);
-    int n = D.vertices.size();
-    edge_A.resize(n);
-    edge_B.resize(n);
-    edge_C.resize(n);
+    polyN = D.vertices.size();
+    edge_A.resize(polyN);
+    edge_B.resize(polyN);
+    edge_C.resize(polyN);
     
-    for (int i = 0; i < n; ++i) {
+    // 计算每条边的内向法线（与原代码相同）
+    for (int i = 0; i < polyN; ++i) {
         Vector2D a = D.vertices[i];
-        Vector2D b = D.vertices[(i+1)%n];
+        Vector2D b = D.vertices[(i+1)%polyN];
         Vector2D e = b - a;
         double len = e.Length();
-        
-        // 计算内向法线 (Inward normal)
         double nx = -e.y / len;
-        double ny = e.x / len;
-        
+        double ny =  e.x / len;
         edge_A[i] = nx;
         edge_B[i] = ny;
         edge_C[i] = -(nx * a.x + ny * a.y);
     }
+    
+    // 计算中心和外接圆半径
+    polyCenter = D.GetCenter();
+    double maxDistSq = 0;
+    for (auto& v : D.vertices) {
+        double dx = v.x - polyCenter.x;
+        double dy = v.y - polyCenter.y;
+        double dsq = dx*dx + dy*dy;
+        if (dsq > maxDistSq) maxDistSq = dsq;
+    }
+    boundingRadiusSq = maxDistSq;
+    
+    // 计算极角并构建扩展数组
+    vector<double> vertexAngles(polyN);
+    for (int i = 0; i < polyN; ++i) {
+        double dx = D.vertices[i].x - polyCenter.x;
+        double dy = D.vertices[i].y - polyCenter.y;
+        double ang = atan2(dy, dx);
+        if (ang < 0) ang += 2 * M_PI;
+        vertexAngles[i] = ang;
+    }
+    vertexAnglesExt = vertexAngles;
+    vertexAnglesExt.push_back(vertexAngles[0] + 2 * M_PI);
 }
 
 // ------------------------------------------------------------
@@ -172,35 +205,58 @@ bool IsPointInsideConvexFast(const Vector2D& p) {
     return edge.Cross(vp) >= -EPS;
 }
 
-// ------------------------------------------------------------
-// 极速查询函数
-// 由于点已确认在凸多边形内部，最短距离必为点到某一条边直线的距离
-// ------------------------------------------------------------
+// 查询函数（O(log N) 或 O(N) 小常数）
 Vector2D GenSolution(const Vector2D& vec) {
-    if (!IsPointInsideConvexFast(vec)) {
-        return Vector2D(0.0L, 0.0L);
-    }
+    // 快速外部剔除：外接圆测试
+    double dx = vec.x - polyCenter.x;
+    double dy = vec.y - polyCenter.y;
+    if (dx*dx + dy*dy > boundingRadiusSq + EPS)
+        return Vector2D(0, 0);
     
-    double minDist = INF;
-    int bestIdx = -1;
-    int n = edge_A.size();
+    int n = polyN;
+    double vx = vec.x, vy = vec.y;
     
-    double vx = vec.x;
-    double vy = vec.y;
-
-    // 此处为最热循环（Hot Loop），SoA 布局保证这里只有简单的标量运算
-    for (int i = 0; i < n; ++i) {
-        double dist = edge_A[i] * vx + edge_B[i] * vy + edge_C[i];
-        if (dist < minDist) {
-            minDist = dist;
-            bestIdx = i;
+    // 小多边形：线性扫描
+    if (n <= LINEAR_THRESHOLD) {
+        double minDist = INF;
+        int bestIdx = -1;
+        for (int i = 0; i < n; ++i) {
+            double dist = edge_A[i]*vx + edge_B[i]*vy + edge_C[i];
+            if (dist < minDist) {
+                minDist = dist;
+                bestIdx = i;
+            }
         }
+        if (minDist >= -EPS && bestIdx != -1) {
+            if (minDist < EPS) return Vector2D(0,0);
+            return Vector2D(-minDist*edge_A[bestIdx], -minDist*edge_B[bestIdx]);
+        }
+        return Vector2D(0,0);
     }
     
-    if (minDist < EPS || bestIdx == -1) return Vector2D(0.0L, 0.0L);
+    // 大多边形：二分查找扇形
+    double theta = atan2(dy, dx);
+    if (theta < 0) theta += 2 * M_PI;
+    auto it = upper_bound(vertexAnglesExt.begin(), vertexAnglesExt.end() - 1, theta);
+    int idx = it - vertexAnglesExt.begin();  // idx ∈ [0, n]
     
-    // MTV = 内向法线方向 * 距离的相反数
-    return Vector2D(-minDist * edge_A[bestIdx], -minDist * edge_B[bestIdx]);
+    int idx1, idx2;
+    if (idx == 0 || idx == n) {
+        idx1 = n-1; idx2 = 0;
+    } else {
+        idx1 = idx-1; idx2 = idx % n;
+    }
+    
+    double dist1 = edge_A[idx1]*vx + edge_B[idx1]*vy + edge_C[idx1];
+    double dist2 = edge_A[idx2]*vx + edge_B[idx2]*vy + edge_C[idx2];
+    
+    if (dist1 >= -EPS && dist2 >= -EPS) {
+        double minDist = (dist1 < dist2) ? dist1 : dist2;
+        int bestIdx = (dist1 < dist2) ? idx1 : idx2;
+        if (minDist < EPS) return Vector2D(0,0);
+        return Vector2D(-minDist*edge_A[bestIdx], -minDist*edge_B[bestIdx]);
+    }
+    return Vector2D(0,0);
 }
 
 // ------------------------------------------------------------
