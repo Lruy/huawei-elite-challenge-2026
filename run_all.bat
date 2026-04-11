@@ -1,8 +1,9 @@
 @echo off
 setlocal
 
-set SOLUTION=.\demos\Solution_SAT_Iter.cpp
+set SOLUTION=.\demos\Solution_NFP_Minkowski_faster.cpp
 set EXE=.\demos\Solution.exe
+set TIMEOUT_MS=500
 
 echo ========================================
 echo Compiling once...
@@ -18,12 +19,12 @@ if errorlevel 1 (
 echo Compilation success.
 echo.
 
-for /l %%i in (1,1,7) do (
+for /l %%i in (1,1,8) do (
     echo ========================================
     echo Running practice %%i ...
     echo ========================================
 
-    Runner.exe .\data\practice_%%i.in .\data\practice_offical_%%i.out CPP .\demos Solution
+    Runner.exe .\data\practice_%%i.in .\data\practice_%%i.out CPP .\demos Solution "%TIMEOUT_MS%"
 
     if errorlevel 1 (
         echo [ERROR] Test %%i failed, stopping.
