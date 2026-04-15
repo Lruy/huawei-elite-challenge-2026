@@ -145,12 +145,12 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         filenames = sys.argv[1:]
     else:
-        filenames = [f"./data/practice_{i}.in" for i in range(1, 9)]   # 默认1~7
+        filenames = [f"./data/knockout/practice_{i}.in" for i in range(1, 4)]   # 默认1~7
 
     num_files = len(filenames)
     # 创建两个图形窗口：一个用于多边形，一个用于向量
-    fig_poly, axs_poly = plt.subplots(nrows=2, ncols=4, figsize=(16, 8))
-    fig_vec,  axs_vec  = plt.subplots(nrows=2, ncols=4, figsize=(16, 8))
+    fig_poly, axs_poly = plt.subplots(nrows=1, ncols=3, figsize=(18, 6))
+    fig_vec,  axs_vec  = plt.subplots(nrows=1, ncols=3, figsize=(18, 6))
 
     # 扁平化子图数组以便索引
     axs_poly = axs_poly.flatten()
