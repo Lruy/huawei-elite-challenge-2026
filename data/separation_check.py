@@ -405,13 +405,14 @@ if __name__ == "__main__":
             print(f"处理时出错: {e}")
     else:
         # 无参数模式：批量处理 practice_1.in 到 practice_7.in
-        for i in range(1, 9):
+        for i in range(0, 9):
             input_file = f"./data/knockout/practice_{i}.in"
             output_file = f"./data/knockout/practice_{i}.out"
             try:
                 passed, total, ratio = check_separation_for_file(input_file, output_file, visualize=False)
                 print(f"{input_file} : passed = {passed}/{total} ({ratio:.2%})")
             except FileNotFoundError as e:
-                print(f"文件不存在: {e.filename}，跳过")
+                pass
+                # print(f"文件不存在: {e.filename}，跳过")
             except Exception as e:
                 print(f"处理 {input_file} 时出错: {e}")

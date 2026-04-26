@@ -1,9 +1,9 @@
 @echo off
 setlocal
 
-set SOLUTION=.\demos\initial\Solution_NFP_Minkowski_exacter.cpp
+set SOLUTION=.\demos\Solution_finish_for_practice1_fix_kimi1.cpp
 set EXE=.\demos\Solution.exe
-set TIMEOUT_MS=5000
+set TIMEOUT_MS=50000
 set DATA_PATH=.\data\knockout\
 
 echo ========================================
@@ -20,7 +20,7 @@ if errorlevel 1 (
 echo Compilation success.
 echo.
 
-for /l %%i in (1,1,3) do (
+for /l %%i in (0,1,3) do (
     echo ========================================
     echo Running practice %%i ...
     echo ========================================
