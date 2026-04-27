@@ -1287,7 +1287,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         filenames = sys.argv[1:]
     else:
-        filenames = [f"./data/knockout/practice_{i}.in" for i in range(0, 4)]
+        filenames = [f"./data/semifinal/practice_{i}.in" for i in range(0, 4)]
 
     num_files = len(filenames)
     if num_files == 0:

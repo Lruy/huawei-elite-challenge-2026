@@ -145,7 +145,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         filenames = sys.argv[1:]
     else:
-        filenames = [f"./data/knockout/practice_{i}.in" for i in range(1, 4)]   # 默认1~7
+        filenames = [f"./data/semifinal/practice_{i}.in" for i in range(1, 4)]   # 默认1~7
 
     num_files = len(filenames)
     # 创建两个图形窗口：一个用于多边形，一个用于向量

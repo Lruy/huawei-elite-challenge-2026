@@ -1,6 +1,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdint>
+#include <cmath>
 #include <iomanip>
 #include <iostream>
 #include <limits>
@@ -729,7 +731,7 @@ namespace BooleanUnion {
 }
 
 // ---------- 竞赛级查询优化（内存换时间，极致常数） ----------
-// ---------- 竞赛级查询优化（内存换时间，极致常数） ----------
+extern vector<BooleanUnion::PolygonWithHoles> g_unionResult;
 namespace QueryOpt {
     struct EdgeRef {
         Vector2D a, b;
@@ -916,9 +918,9 @@ namespace QueryOpt {
         extern vector<BooleanUnion::PolygonWithHoles> g_unionResult;
         for (size_t i = 0; i < g_bboxes.size(); ++i) {
             if (!inBBox(p.x, p.y, g_bboxes[i])) continue;
-            if (PointInPolygon(p, g_unionResult[i].outer)) {
+            if (PointInPolygon(p, ::g_unionResult[i].outer)) {
                 bool in_hole = false;
-                for (const auto& hole : g_unionResult[i].holes) {
+                for (const auto& hole : ::g_unionResult[i].holes) {
                     if (PointInPolygon(p, hole)) { in_hole = true; break; }
                 }
                 if (!in_hole) return true;
@@ -992,6 +994,57 @@ Vector2D GenSolution(const Vector2D& vec) {
     return closest - vec;
 }
 
+// ==========================================
+// 1. 极速潮汐 I/O (33.5MB 内存一波流)
+// ==========================================
+constexpr int MAX_Q = 50005;
+
+char outBuf[1 << 25]; 
+char* outPtr = outBuf;
+
+inline void skipOK() {
+    int ch;
+    while ((ch = getchar()) != 'O' && ch != EOF);
+    while ((ch = getchar()) != 'K' && ch != EOF);
+}
+
+inline double readDouble() {
+    double f = 1.0; int ch = getchar();
+    while (ch < '0' || ch > '9') { if (ch == EOF) return 0; if (ch == '-') f = -1.0; ch = getchar(); }
+    uint64_t int_part = 0;
+    while (ch >= '0' && ch <= '9') { int_part = int_part * 10 + (ch & 15); ch = getchar(); }
+    if (ch == '.') {
+        uint64_t frac_part = 0; double div = 1.0; ch = getchar();
+        while (ch >= '0' && ch <= '9') { frac_part = frac_part * 10 + (ch & 15); div *= 10.0; ch = getchar(); }
+        return f * (int_part + frac_part / div);
+    }
+    return f * int_part;
+}
+
+inline void writeDouble5(double v) {
+    if (v < 0) { *outPtr++ = '-'; v = -v; }
+    uint64_t val = (uint64_t)(v * 100000.0 + 0.5);
+    uint32_t int_part = val / 100000, frac_part = val % 100000;
+    if (int_part == 0) { *outPtr++ = '0'; } 
+    else {
+        char temp[12]; int t_idx = 0;
+        while (int_part > 0) { temp[t_idx++] = (int_part % 10) | 48; int_part /= 10; }
+        while (t_idx > 0) *outPtr++ = temp[--t_idx];
+    }
+    *outPtr++ = '.';
+    outPtr[4] = (frac_part % 10) | 48; frac_part /= 10;
+    outPtr[3] = (frac_part % 10) | 48; frac_part /= 10;
+    outPtr[2] = (frac_part % 10) | 48; frac_part /= 10;
+    outPtr[1] = (frac_part % 10) | 48; frac_part /= 10;
+    outPtr[0] = (frac_part) | 48;
+    outPtr += 5;
+}
+
+inline void pushZero() {
+    *outPtr++ = '0'; *outPtr++ = '.'; *outPtr++ = '0'; *outPtr++ = '0'; *outPtr++ = '0'; *outPtr++ = '0'; *outPtr++ = '0'; *outPtr++ = ' ';
+    *outPtr++ = '0'; *outPtr++ = '.'; *outPtr++ = '0'; *outPtr++ = '0'; *outPtr++ = '0'; *outPtr++ = '0'; *outPtr++ = '0'; *outPtr++ = '\n';
+}
+
 // ---------- 主函数 ----------
 int main() {
     ios_base::sync_with_stdio(false);
@@ -1017,37 +1070,63 @@ int main() {
 
     PreProcess();
 
+    testCases.resize(MAX_Q);
+
     cout << "OK\n";
     cout.flush();
 
-    cin >> m;
-    testCases.resize(m);
-    for (int i = 0; i < m; ++i) cin >> testCases[i].x >> testCases[i].y;
-    cin >> okResp;
-    if (okResp != "OK") {
-        cerr << "Input data error: waiting for OK after that I have received all test points but I get " << okResp << "\n";
-        return 0;
+    // cin >> m;
+    // testCases.resize(m);
+    // for (int i = 0; i < m; ++i) cin >> testCases[i].x >> testCases[i].y;
+    // cin >> okResp;
+    // if (okResp != "OK") {
+    //     cerr << "Input data error: waiting for OK after that I have received all test points but I get " << okResp << "\n";
+    //     return 0;
+    // }
+
+    // cout << m << "\n";
+
+    // // 批量输出缓冲，内存预分配
+    // string out_buf;
+    // out_buf.reserve(m * 24);
+
+    // for (int i = 0; i < m; ++i) {
+    //     Vector2D res = GenSolution(testCases[i]);
+    //     double outX = ceil_to_5decimals(res.x);
+    //     double outY = ceil_to_5decimals(res.y);
+
+    //     char tmp[64];
+    //     int len = snprintf(tmp, sizeof(tmp), "%.5f %.5f\n", outX, outY);
+    //     out_buf.append(tmp, len);
+    // }
+
+    // cout << out_buf;
+
+    // cout << "OK\n";
+    // cout.flush();
+
+    int m = (int)readDouble();
+    for (int i = 0; i < m; ++i) { 
+        testCases[i].x = readDouble(); 
+        testCases[i].y = readDouble(); 
     }
+    skipOK();
 
-    cout << m << "\n";
-
-    // 批量输出缓冲，内存预分配
-    string out_buf;
-    out_buf.reserve(m * 24);
+    char m_buf[16];
+    int m_len = sprintf(m_buf, "%d\n", m);
+    for(int i = 0; i < m_len; ++i) *outPtr++ = m_buf[i];
 
     for (int i = 0; i < m; ++i) {
         Vector2D res = GenSolution(testCases[i]);
         double outX = ceil_to_5decimals(res.x);
         double outY = ceil_to_5decimals(res.y);
-
-        char tmp[64];
-        int len = snprintf(tmp, sizeof(tmp), "%.5f %.5f\n", outX, outY);
-        out_buf.append(tmp, len);
+        writeDouble5(outX); *outPtr++ = ' ';
+        writeDouble5(outY); *outPtr++ = '\n';
     }
 
-    cout << out_buf;
-    cout << "OK\n";
-    cout.flush();
+    *outPtr++ = 'O'; *outPtr++ = 'K'; *outPtr++ = '\n';
+    fwrite(outBuf, 1, outPtr - outBuf, stdout);
+    fflush(stdout);
 
     return 0;
 }

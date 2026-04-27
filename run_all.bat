@@ -1,10 +1,10 @@
 @echo off
 setlocal
 
-set SOLUTION=.\demos\Solution_finish_for_practice1_fix_kimi1.cpp
+set SOLUTION=.\demos\semi_offi\Solution_finish_for_practice1_fix_kimi1.cpp
 set EXE=.\demos\Solution.exe
 set TIMEOUT_MS=50000
-set DATA_PATH=.\data\knockout\
+set DATA_PATH=.\data\semifinal\
 
 echo ========================================
 echo Compiling once...
